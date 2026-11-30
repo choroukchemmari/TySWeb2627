@@ -26,8 +26,10 @@ public class CartoCiudadRouteClient {
                         Double destinationLatitude,
                         Double destinationLongitude) {
 
-                String origin = originLongitude + "," + originLatitude;
-                String destination = destinationLongitude + "," + destinationLatitude;
+                // CartoCiudad espera "latitud,longitud". Las coordenadas de la BD ya son correctas
+                // (latitud = latitud, longitud = longitud), así que se pasan en ese orden.
+                String origin = originLatitude + "," + originLongitude;
+                String destination = destinationLatitude + "," + destinationLongitude;
 
                 try {
 

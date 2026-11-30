@@ -28,4 +28,17 @@ public class SimuladorClient {
 
         return vehiculos == null ? List.of() : vehiculos;
     }
+
+    /**
+     * Devuelve tal cual el JSON que da el simulador (lista de vehículos de la ciudad),
+     * para reenviarlo por WebSocket sin convertirlo.
+     */
+    public String getVehiculosJson(String city) {
+        String json = restClient.get()
+                .uri("/simulador/getVehiculos/{city}", city)
+                .retrieve()
+                .body(String.class);
+
+        return json == null ? "[]" : json;
+    }
 }
