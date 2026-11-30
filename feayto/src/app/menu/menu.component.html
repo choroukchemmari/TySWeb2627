@@ -15,6 +15,7 @@
   <li><button type="button" (click)="select(4)">Gestionar vehículos</button></li>
   <li><button type="button" (click)="select(5)">Gestionar tráfico</button></li>
   <li><button type="button" (click)="select(6)">Comprar bicicletas</button></li>
+  <li><button type="button" (click)="select(7)">Cargar municipio</button></li>
 </ol>
 
 @if (selectedOption == 1) {
@@ -39,4 +40,8 @@
 
 @if (selectedOption == 6) {
   <app-comprar-bicicletas></app-comprar-bicicletas>
+}
+
+@if (selectedOption == 7) {
+  <app-cargar-municipio></app-cargar-municipio>
 }

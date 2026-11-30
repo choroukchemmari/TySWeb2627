@@ -1,0 +1,16 @@
+<h2>Cargar municipio</h2>
+
+<p>
+  Carga las calles y direcciones de su municipio para poder ubicar estaciones.
+  Solo hace falta hacerlo una vez y puede tardar un poco.
+</p>
+
+<button type="button" (click)="cargar()" [disabled]="cargando">Cargar municipio</button>
+
+@if (cargando) {
+  <p>Cargando... no cierre ni recargue la página.</p>
+}
+
+@if (mensaje) {
+  <p [class.error]="esError" [class.exito]="!esError">{{ mensaje }}</p>
+}
