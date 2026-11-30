@@ -11,7 +11,7 @@
 <ol>
   <li><button type="button" (click)="select(1)">Crear vehículos</button></li>
   <li><button type="button" (click)="select(2)">Ubicar estaciones</button></li>
-  <li><button type="button" (click)="select(3)">Gestionar estación</button></li>
+  <li><button type="button" (click)="select(3)">Ubicar bicicletas</button></li>
   <li><button type="button" (click)="select(4)">Gestionar vehículos</button></li>
   <li><button type="button" (click)="select(5)">Gestionar tráfico</button></li>
   <li><button type="button" (click)="select(6)">Comprar bicicletas</button></li>
@@ -23,6 +23,10 @@
 
 @if (selectedOption == 2) {
   <app-ubicar-estaciones></app-ubicar-estaciones>
+}
+
+@if (selectedOption == 3) {
+  <app-ubicar-bicicletas></app-ubicar-bicicletas>
 }
 
 @if (selectedOption == 4) {

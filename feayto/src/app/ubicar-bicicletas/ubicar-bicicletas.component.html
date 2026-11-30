@@ -1,0 +1,53 @@
+<h2>Ubicar bicicletas</h2>
+
+@if (estaciones.length === 0) {
+  <p>Primero hay que ubicar alguna estación en "Ubicar estaciones".</p>
+} @else if (bicicletas.length === 0) {
+  <p>Su municipio todavía no tiene bicicletas. Cómprelas en "Comprar bicicletas".</p>
+} @else {
+  <p>
+    <label>
+      Estación:
+      <select [(ngModel)]="estacionId">
+        <option value="">-- Elija una estación --</option>
+        @for (e of estaciones; track e.id) {
+          <option [value]="e.id">{{ e.direccion }} ({{ e.ocupadas }}/{{ e.capacidad }})</option>
+        }
+      </select>
+    </label>
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th></th>
+        <th>Bicicleta</th>
+        <th>Estado</th>
+        <th>Ubicación actual</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (b of bicicletas; track b.id) {
+        <tr>
+          <td>
+            <input type="checkbox" [checked]="seleccionadas.has(b.id)"
+                   (change)="marcar(b.id, $any($event.target).checked)">
+          </td>
+          <td>{{ b.id }}</td>
+          <td>{{ b.estado }}</td>
+          <td>{{ nombreEstacion(b.estacionId) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <p>
+    <button type="button" (click)="ubicar()" [disabled]="!estacionId || seleccionadas.size === 0">
+      Ubicar {{ seleccionadas.size }} bicicleta(s) en la estación
+    </button>
+  </p>
+}
+
+@if (mensaje) {
+  <p [class.error]="esError" [class.exito]="!esError">{{ mensaje }}</p>
+}

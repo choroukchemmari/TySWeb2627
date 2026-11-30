@@ -6,12 +6,13 @@ import { CrearVehiculosComponent } from '../crear-vehiculos/crear-vehiculos.comp
 import { ComprarBicicletasComponent } from '../comprar-bicicletas/comprar-bicicletas.component';
 import { GestionarVehiculosComponent } from '../gestionar-vehiculos/gestionar-vehiculos.component';
 import { UbicarEstacionesComponent } from '../ubicar-estaciones/ubicar-estaciones.component';
+import { UbicarBicicletasComponent } from '../ubicar-bicicletas/ubicar-bicicletas.component';
 
 @Component({
   selector: 'app-menu',
   standalone: true,
   imports: [AsyncPipe, MapaComponent, CrearVehiculosComponent, ComprarBicicletasComponent,
-    GestionarVehiculosComponent, UbicarEstacionesComponent],
+    GestionarVehiculosComponent, UbicarEstacionesComponent, UbicarBicicletasComponent],
   templateUrl: './menu.component.html'
 })
 export class MenuComponent {

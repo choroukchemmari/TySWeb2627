@@ -25,4 +25,9 @@ export class BicicletasService {
     return this.http.post<void>(`${environment.bealquileresUrl}/vehiculos/cambiarEstado`,
       { vehiculoId, estado, observaciones });
   }
+
+  ubicar(estacionId: string, vehiculoIds: number[]) {
+    return this.http.post<void>(`${environment.bealquileresUrl}/vehiculos/ubicar`,
+      { estacionId, vehiculoIds });
+  }
 }
