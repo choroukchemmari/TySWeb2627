@@ -4,11 +4,12 @@ import { UsuarioService } from '../services/usuario.service';
 import { MapaComponent } from '../mapa/mapa.component';
 import { CrearVehiculosComponent } from '../crear-vehiculos/crear-vehiculos.component';
 import { ComprarBicicletasComponent } from '../comprar-bicicletas/comprar-bicicletas.component';
+import { GestionarVehiculosComponent } from '../gestionar-vehiculos/gestionar-vehiculos.component';
 
 @Component({
   selector: 'app-menu',
   standalone: true,
-  imports: [AsyncPipe, MapaComponent, CrearVehiculosComponent, ComprarBicicletasComponent],
+  imports: [AsyncPipe, MapaComponent, CrearVehiculosComponent, ComprarBicicletasComponent, GestionarVehiculosComponent],
   templateUrl: './menu.component.html'
 })
 export class MenuComponent {

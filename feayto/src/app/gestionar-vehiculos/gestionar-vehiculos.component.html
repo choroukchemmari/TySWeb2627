@@ -1,0 +1,44 @@
+<h2>Gestionar vehículos</h2>
+
+@if (cargando) {
+  <p>Cargando...</p>
+}
+
+@if (!cargando && filas.length === 0) {
+  <p>Su municipio todavía no tiene bicicletas. Cómprelas en "Comprar bicicletas".</p>
+}
+
+@if (filas.length > 0) {
+  <table>
+    <thead>
+      <tr>
+        <th>Bicicleta</th>
+        <th>Estación</th>
+        <th>Estado</th>
+        <th>Observaciones</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (f of filas; track f.id) {
+        <tr>
+          <td>{{ f.id }}</td>
+          <td>{{ f.estacionId ? 'Sí' : 'Sin ubicar' }}</td>
+          <td>
+            <select [(ngModel)]="f.estadoEdit">
+              @for (e of estados; track e) {
+                <option [value]="e">{{ e }}</option>
+              }
+            </select>
+          </td>
+          <td><input type="text" maxlength="500" [(ngModel)]="f.obsEdit"></td>
+          <td><button type="button" (click)="guardar(f)" [disabled]="!cambiada(f)">Guardar</button></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (mensaje) {
+  <p [class.error]="esError" [class.exito]="!esError">{{ mensaje }}</p>
+}

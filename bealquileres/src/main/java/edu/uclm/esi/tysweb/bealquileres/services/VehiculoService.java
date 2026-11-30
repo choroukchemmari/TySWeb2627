@@ -15,6 +15,7 @@ import edu.uclm.esi.tysweb.bealquileres.dao.EstacionDao;
 import edu.uclm.esi.tysweb.bealquileres.dao.MunicipioDao;
 import edu.uclm.esi.tysweb.bealquileres.dao.VehiculoDao;
 import edu.uclm.esi.tysweb.bealquileres.dto.VehiculoDto;
+import edu.uclm.esi.tysweb.bealquileres.dto.VehiculoMioDto;
 import edu.uclm.esi.tysweb.bealquileres.model.Estacion;
 import edu.uclm.esi.tysweb.bealquileres.model.EstadoVehiculo;
 import edu.uclm.esi.tysweb.bealquileres.model.Feature;
@@ -155,6 +156,24 @@ public class VehiculoService {
         vehiculo.setActivo(nuevoEstado == EstadoVehiculo.DISPONIBLE);
         this.dao.save(vehiculo);
     }
+    /**
+     * Gestionar bicicleta: lista las bicicletas definitivas del municipio del
+     * funcionario (las prerreservadas sin pagar no cuentan).
+     */
+    public List<VehiculoMioDto> misVehiculos(String nombreMunicipio) {
+        Municipio municipio = this.municipioDao.findByName(nombreMunicipio);
+        if (municipio == null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El municipio no está cargado");
+
+        return this.dao.findAll().stream()
+                .filter(v -> v.getMunicipio() != null && v.getMunicipio().getId().equals(municipio.getId()))
+                .filter(v -> v.getPrerreservaExpira() == null)
+                .sorted((a, b) -> a.getId().compareTo(b.getId()))
+                .map(v -> new VehiculoMioDto(v.getId(), v.getEstado().name(), v.getObservaciones(),
+                        v.getEstacion() != null ? v.getEstacion().getId() : null, v.getActivo()))
+                .toList();
+    }
+    
 
     public List<VehiculoDto> getVehiculos() {
         return this.dao.findAll().stream()

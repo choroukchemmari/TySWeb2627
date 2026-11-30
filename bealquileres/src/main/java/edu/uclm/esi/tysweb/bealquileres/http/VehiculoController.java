@@ -18,6 +18,7 @@ import edu.uclm.esi.tysweb.bealquileres.dto.CambiarEstadoRequestDto;
 import edu.uclm.esi.tysweb.bealquileres.dto.SesionDto;
 import edu.uclm.esi.tysweb.bealquileres.dto.UbicarBicicletasRequestDto;
 import edu.uclm.esi.tysweb.bealquileres.dto.VehiculoDto;
+import edu.uclm.esi.tysweb.bealquileres.dto.VehiculoMioDto;
 import edu.uclm.esi.tysweb.bealquileres.services.VehiculoService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -68,6 +69,11 @@ public class VehiculoController {
                               @RequestAttribute("sesion") SesionDto sesion) {
         this.service.cambiarEstado(sesion.municipio(), request.vehiculoId(), request.estado(),
                 request.observaciones());
+    }
+
+    @GetMapping("/mios")
+    public List<VehiculoMioDto> mios(@RequestAttribute("sesion") SesionDto sesion) {
+        return this.service.misVehiculos(sesion.municipio());
     }
 
     @GetMapping("/getVehiculos")
