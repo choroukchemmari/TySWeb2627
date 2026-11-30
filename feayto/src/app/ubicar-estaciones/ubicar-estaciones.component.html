@@ -1,0 +1,77 @@
+<h2>Ubicar estaciones</h2>
+
+<h3>Mis estaciones</h3>
+@if (estaciones.length === 0) {
+  <p>Todavía no hay estaciones en su municipio.</p>
+} @else {
+  <table>
+    <thead>
+      <tr>
+        <th>Dirección</th>
+        <th>Capacidad</th>
+        <th>Bicicletas</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (e of estaciones; track e.id) {
+        <tr>
+          <td>{{ e.direccion }}</td>
+          <td>{{ e.capacidad }}</td>
+          <td>{{ e.ocupadas }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+<h3>Nueva estación</h3>
+<p>
+  <label>
+    Capacidad:
+    <input type="number" min="1" [(ngModel)]="capacidad">
+  </label>
+</p>
+<p>
+  <label>
+    Calle o dirección (mínimo 3 letras):
+    <input type="text" [(ngModel)]="texto" (keyup.enter)="buscar()">
+  </label>
+  <button type="button" (click)="buscar()">Buscar</button>
+</p>
+
+@if (buscado && puntos.length === 0) {
+  <p>No se ha encontrado ninguna dirección.</p>
+}
+
+@if (puntos.length > 0) {
+  <table>
+    <thead>
+      <tr>
+        <th>Dirección</th>
+        <th>Número</th>
+        <th>C.P.</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of puntos; track p.id) {
+        <tr>
+          <td>{{ p.nombre }}</td>
+          <td>{{ p.numero }}</td>
+          <td>{{ p.codigoPostal }}</td>
+          <td>
+            @if (p.tieneEstacion) {
+              Ya tiene estación
+            } @else {
+              <button type="button" (click)="ubicar(p)">Ubicar aquí</button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (mensaje) {
+  <p [class.error]="esError" [class.exito]="!esError">{{ mensaje }}</p>
+}
