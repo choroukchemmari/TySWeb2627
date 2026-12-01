@@ -12,9 +12,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import edu.uclm.esi.tysweb.beusu.dao.CuentaDao;
 import edu.uclm.esi.tysweb.beusu.dao.IntentoLoginFallidoDao;
+import edu.uclm.esi.tysweb.beusu.dto.ConfirmarPagoRegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginResponse;
 import edu.uclm.esi.tysweb.beusu.dto.NuevaPasswordRequest;
+import edu.uclm.esi.tysweb.beusu.dto.RegistroCiudadanoRequest;
+import edu.uclm.esi.tysweb.beusu.dto.RegistroCiudadanoResponse;
 import edu.uclm.esi.tysweb.beusu.dto.RegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.SesionDto;
 import edu.uclm.esi.tysweb.beusu.model.Cuenta;
@@ -22,6 +25,9 @@ import edu.uclm.esi.tysweb.beusu.model.IntentoLoginFallido;
 
 @Service
 public class CuentaService {
+
+    // Tope de la firma (imagen en base64) para no llenar la BD
+    private static final int MAX_FIRMA = 500_000;
 
     @Autowired
     private CuentaDao dao;
@@ -34,6 +40,9 @@ public class CuentaService {
 
     @Autowired
     private EmailService emailService;
+
+    @Autowired
+    private PaymentsService paymentsService;
 
     @Value("${beusu.token.minutos-caducidad}")
     private long minutosCaducidad;
@@ -66,6 +75,7 @@ public class CuentaService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el municipio " + request.municipio());
 
         Cuenta cuenta = new Cuenta();
+        cuenta.setTipo(Cuenta.AYUNTAMIENTO);
         cuenta.setNombre(request.nombre());
         cuenta.setApellidos(request.apellidos());
         cuenta.setCorreo(request.correo());
@@ -82,6 +92,85 @@ public class CuentaService {
         this.dao.save(cuenta);
 
         this.emailService.enviarConfirmacionRegistro(cuenta.getCorreo(), token);
+    }
+
+    // ---------- Registro de ciudadano (con pago de 100 euros y firma) ----------
+
+    /**
+     * Fase 1: valida los datos, guarda la cuenta (inactiva, sin municipio) con su firma
+     * y prepara el pago de 100 EUR. NO se envia el correo de confirmacion hasta que
+     * se compruebe el pago (fase 2).
+     */
+    public RegistroCiudadanoResponse registrarCiudadano(RegistroCiudadanoRequest request) {
+
+        if (esVacio(request.nombre()) || esVacio(request.apellidos()) || esVacio(request.correo())
+                || esVacio(request.password()) || esVacio(request.firma()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Faltan datos obligatorios (incluida la firma)");
+
+        if (!request.password().equals(request.confirmacionPassword()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las contraseñas no coinciden");
+
+        this.validarPassword(request.password());
+
+        if (!request.firma().startsWith("data:image/png;base64,") || request.firma().length() > MAX_FIRMA)
+            throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "La firma no es válida");
+
+        Cuenta existente = this.dao.findByCorreo(request.correo());
+        if (existente != null && existente.isActiva())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una cuenta activa con ese correo");
+
+        // Si Stripe falla, no se toca nada de la BD
+        String clientSecret = this.paymentsService.crearPagoRegistro();
+
+        if (existente != null)
+            this.dao.delete(existente);
+
+        Cuenta cuenta = new Cuenta();
+        cuenta.setTipo(Cuenta.CIUDADANO);
+        cuenta.setNombre(request.nombre());
+        cuenta.setApellidos(request.apellidos());
+        cuenta.setCorreo(request.correo());
+        cuenta.setMunicipio(null);
+        cuenta.setPassword(this.passwordEncoder.encode(request.password()));
+        cuenta.setFirma(request.firma());
+        cuenta.setIdPagoRegistro(clientSecret);
+        cuenta.setToken(UUID.randomUUID().toString());
+        cuenta.setFechaCreacionToken(LocalDateTime.now());
+        cuenta.setFechaValidacion(null);
+        this.dao.save(cuenta);
+
+        return new RegistroCiudadanoResponse(clientSecret);
+    }
+
+    /**
+     * Fase 2: el cliente dice que ha pagado, pero beusu se lo pregunta a Stripe.
+     * Solo si el pago consta como completado se envia el correo de confirmacion.
+     */
+    public void confirmarPagoRegistro(ConfirmarPagoRegistroRequest request) {
+
+        if (esVacio(request.correo()) || esVacio(request.clientSecret()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Faltan datos");
+
+        Cuenta cuenta = this.dao.findByCorreo(request.correo());
+
+        if (cuenta == null || !Cuenta.CIUDADANO.equals(cuenta.getTipo()))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe esa cuenta");
+
+        if (!request.clientSecret().equals(cuenta.getIdPagoRegistro()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La transacción no es de esta cuenta");
+
+        if (cuenta.getFechaPagoRegistro() != null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El pago ya estaba confirmado");
+
+        // 402 si Stripe no tiene el pago como completado
+        this.paymentsService.comprobarPagoRegistro(request.clientSecret());
+
+        cuenta.setFechaPagoRegistro(LocalDateTime.now());
+        // El plazo para confirmar el correo empieza ahora, no al rellenar el formulario
+        cuenta.setFechaCreacionToken(LocalDateTime.now());
+        this.dao.save(cuenta);
+
+        this.emailService.enviarConfirmacionRegistro(cuenta.getCorreo(), cuenta.getToken());
     }
 
     public void confirmar(String token) {
@@ -229,6 +318,10 @@ public class CuentaService {
         }
 
         return cuenta;
+    }
+
+    private boolean esVacio(String texto) {
+        return texto == null || texto.isBlank();
     }
 
     // Regla de contraseña: mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo

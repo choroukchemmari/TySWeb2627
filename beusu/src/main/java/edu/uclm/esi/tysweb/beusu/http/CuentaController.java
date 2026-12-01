@@ -12,9 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.view.RedirectView;
 
+import edu.uclm.esi.tysweb.beusu.dto.ConfirmarPagoRegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginResponse;
 import edu.uclm.esi.tysweb.beusu.dto.NuevaPasswordRequest;
+import edu.uclm.esi.tysweb.beusu.dto.RegistroCiudadanoRequest;
+import edu.uclm.esi.tysweb.beusu.dto.RegistroCiudadanoResponse;
 import edu.uclm.esi.tysweb.beusu.dto.RegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.SesionDto;
 import edu.uclm.esi.tysweb.beusu.dto.SolicitarPasswordRequest;
@@ -34,6 +37,18 @@ public class CuentaController {
     @PostMapping("/registrar")
     public void registrar(@RequestBody RegistroRequest request) {
         this.service.registrar(request);
+    }
+
+    // Ciudadano, fase 1: crea la cuenta (sin municipio, con firma) y prepara el pago de 100 EUR
+    @PostMapping("/registrarCiudadano")
+    public RegistroCiudadanoResponse registrarCiudadano(@RequestBody RegistroCiudadanoRequest request) {
+        return this.service.registrarCiudadano(request);
+    }
+
+    // Ciudadano, fase 2: comprueba con Stripe que pago y entonces envia el correo de confirmacion
+    @PostMapping("/confirmarPagoRegistro")
+    public void confirmarPagoRegistro(@RequestBody ConfirmarPagoRegistroRequest request) {
+        this.service.confirmarPagoRegistro(request);
     }
 
     @GetMapping("/confirmar")
@@ -63,7 +78,7 @@ public class CuentaController {
         this.service.solicitarNuevaPassword(request.correo());
     }
 
-    // Enlace del correo: valida el token y redirige a la página de feayto
+    // Enlace del correo: valida el token y redirige a la pagina de feayto
     @GetMapping("/nuevaPassword")
     public RedirectView nuevaPassword(@RequestParam(required = false) String token) {
         try {

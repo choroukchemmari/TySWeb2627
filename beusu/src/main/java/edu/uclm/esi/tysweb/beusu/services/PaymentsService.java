@@ -127,7 +127,41 @@ public class PaymentsService {
         compra.setFechaConfirmacion(LocalDateTime.now());
         this.compraDao.save(compra);
     }
+    // Pago unico de 100 euros al crear la cuenta de ciudadano
+    private static final long IMPORTE_REGISTRO_CENTIMOS = 10000;
 
+    /** Prepay del registro: crea el PaymentIntent de 100 EUR y devuelve su client_secret. */
+    public String crearPagoRegistro() {
+        comprobarClave();
+        try {
+            PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
+                    .setCurrency("eur")
+                    .setAmount(IMPORTE_REGISTRO_CENTIMOS)
+                    .addPaymentMethodType("card")
+                    .build();
+            return PaymentIntent.create(params).getClientSecret();
+        } catch (StripeException e) {
+            log.error("Stripe no pudo crear el pago del registro: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo iniciar el pago");
+        }
+    }
+
+    /** Confirm del registro: no se fia del cliente, se lo pregunta a Stripe (402 si no pagó). */
+    public void comprobarPagoRegistro(String clientSecret) {
+        if (clientSecret == null || clientSecret.isBlank() || !clientSecret.contains("_secret_"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hay que indicar la transaccion");
+
+        comprobarClave();
+        try {
+            String paymentIntentId = clientSecret.substring(0, clientSecret.indexOf("_secret_"));
+            PaymentIntent intent = PaymentIntent.retrieve(paymentIntentId);
+            if (!"succeeded".equals(intent.getStatus()) || intent.getAmount() != IMPORTE_REGISTRO_CENTIMOS)
+                throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "El pago no se ha completado");
+        } catch (StripeException e) {
+            log.error("Stripe no pudo comprobar el pago del registro: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo comprobar el pago");
+        }
+    }
     private void comprobarClave() {
         if (this.secretKey == null || this.secretKey.isBlank())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El proveedor de pagos no está configurado");

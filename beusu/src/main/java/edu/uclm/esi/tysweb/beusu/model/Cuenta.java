@@ -7,9 +7,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 
 @Entity
 public class Cuenta {
+
+    public static final String AYUNTAMIENTO = "AYUNTAMIENTO";
+    public static final String CIUDADANO = "CIUDADANO";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,6 +26,19 @@ public class Cuenta {
     private Double latitud;
     private Double longitud;
     private String password;
+
+    // AYUNTAMIENTO o CIUDADANO (las cuentas antiguas, sin valor, son de ayuntamiento)
+    private String tipo;
+
+    // Firma dibujada en el canvas (imagen en base64), solo ciudadanos
+    @Lob
+    @Column(columnDefinition = "longtext")
+    private String firma;
+
+    // Pago unico de 100 euros al crear la cuenta de ciudadano
+    @Column(length = 255)
+    private String idPagoRegistro;
+    private LocalDateTime fechaPagoRegistro;
 
     private String token;
     private LocalDateTime fechaCreacionToken;
@@ -58,6 +75,18 @@ public class Cuenta {
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public String getTipo() { return tipo == null ? AYUNTAMIENTO : tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
+
+    public String getFirma() { return firma; }
+    public void setFirma(String firma) { this.firma = firma; }
+
+    public String getIdPagoRegistro() { return idPagoRegistro; }
+    public void setIdPagoRegistro(String idPagoRegistro) { this.idPagoRegistro = idPagoRegistro; }
+
+    public LocalDateTime getFechaPagoRegistro() { return fechaPagoRegistro; }
+    public void setFechaPagoRegistro(LocalDateTime fechaPagoRegistro) { this.fechaPagoRegistro = fechaPagoRegistro; }
 
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
