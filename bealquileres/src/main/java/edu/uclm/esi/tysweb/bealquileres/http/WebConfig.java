@@ -22,6 +22,8 @@ public class WebConfig implements WebMvcConfigurer {
 
         registry.addInterceptor(this.autenticacionInterceptor)
                 .addPathPatterns(
+                        "/api/vehiculos/createVehicles",
+                        "/api/vehiculos/getVehiculos",
                         "/api/vehiculos/asignarVehiculos",
                         "/api/vehiculos/ubicar",
                         "/api/vehiculos/cambiarEstado",
