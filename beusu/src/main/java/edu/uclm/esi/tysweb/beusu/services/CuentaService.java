@@ -51,6 +51,8 @@ public class CuentaService {
         if (!request.password().equals(request.confirmacionPassword()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las contraseñas no coinciden");
 
+        this.validarPassword(request.password());
+
         Cuenta existente = this.dao.findByCorreo(request.correo());
 
         if (existente != null) {
@@ -128,7 +130,7 @@ public class CuentaService {
         return new LoginResponse(tokenSesion, cuenta.getNombre(), cuenta.getApellidos(), cuenta.getCorreo());
     }
 
-       public SesionDto validateSession(String tokenSesion) {
+    public SesionDto validateSession(String tokenSesion) {
 
         // Sin token no hay sesión (si no, findByTokenSesion(null) casaría con cuentas sin sesión)
         if (tokenSesion == null || tokenSesion.isBlank())
@@ -189,6 +191,8 @@ public class CuentaService {
         if (request.password() == null || !request.password().equals(request.confirmacionPassword()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las contraseñas no coinciden");
 
+        this.validarPassword(request.password());
+
         cuenta.setPassword(this.passwordEncoder.encode(request.password()));
 
         // El token es de un solo uso (RC-SEC-04) y se cierran las sesiones abiertas
@@ -225,6 +229,14 @@ public class CuentaService {
         }
 
         return cuenta;
+    }
+
+    // Regla de contraseña: mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo
+    private void validarPassword(String password) {
+        if (password == null
+                || !password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$"))
+            throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE,
+                    "La contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula, número y símbolo");
     }
 
     private void registrarIntentoFallido(String correo, String motivo) {
