@@ -11,8 +11,15 @@ public class WebConfig implements WebMvcConfigurer {
     @Autowired
     private AutenticacionInterceptor autenticacionInterceptor;
 
+    @Autowired
+    private RegistroOperacionesInterceptor registroOperacionesInterceptor;
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // Registro de operaciones (RT-LOG-01): todas las rutas /api
+        registry.addInterceptor(this.registroOperacionesInterceptor)
+                .addPathPatterns("/api/**");
+
         registry.addInterceptor(this.autenticacionInterceptor)
                 .addPathPatterns(
                         "/api/vehiculos/asignarVehiculos",
