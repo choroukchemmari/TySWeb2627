@@ -1,71 +1,36 @@
-<h2>Registro de cuenta</h2>
+<h2>Registro de ciudadano</h2>
 
-@if (registroCorrecto) {
-  <p class="exito">
-    Registro correcto. Revisa tu correo para confirmar la cuenta.
-  </p>
-} @else {
-  <form [formGroup]="form" (ngSubmit)="registrar()">
-
-    <div>
-      <label>Nombre:</label>
-      <input type="text" formControlName="nombre"
-             [class.invalid]="form.get('nombre')?.invalid && form.get('nombre')?.touched">
-    </div>
-
-    <div>
-      <label>Apellidos:</label>
-      <input type="text" formControlName="apellidos"
-             [class.invalid]="form.get('apellidos')?.invalid && form.get('apellidos')?.touched">
-    </div>
-
-    <div>
-      <label>Correo:</label>
-      <input type="email" formControlName="correo"
-             [class.invalid]="form.get('correo')?.invalid && form.get('correo')?.touched">
-    </div>
-
-    <div>
-      <label>Municipio:</label>
-      <input type="text" formControlName="municipio"
-             [class.invalid]="form.get('municipio')?.invalid && form.get('municipio')?.touched">
-    </div>
-
-    <div>
-      <label>Latitud:</label>
-      <input type="number" formControlName="latitud"
-             [class.invalid]="form.get('latitud')?.invalid && form.get('latitud')?.touched">
-    </div>
-
-    <div>
-      <label>Longitud:</label>
-      <input type="number" formControlName="longitud"
-             [class.invalid]="form.get('longitud')?.invalid && form.get('longitud')?.touched">
-    </div>
-
-    <div>
-      <label>Contraseña:</label>
-      <input type="password" formControlName="password"
-             [class.invalid]="form.get('password')?.invalid && form.get('password')?.touched">
-    </div>
-
-    <div>
-      <label>Confirmar contraseña:</label>
-      <input type="password" formControlName="confirmacionPassword"
-             [class.invalid]="form.get('confirmacionPassword')?.invalid && form.get('confirmacionPassword')?.touched">
-    </div>
-
-    @if (form.errors?.['passwordsDistintas'] && form.get('confirmacionPassword')?.touched) {
-      <p class="error">Las contraseñas no coinciden</p>
-    }
-
-    @if (mensajeError) {
-      <p class="error">{{ mensajeError }}</p>
-    }
-
-    <button type="submit" [disabled]="cargando">Registrarme</button>
-
-  </form>
+@if (mensaje) {
+  <p class="exito">{{ mensaje }}</p>
+  <a routerLink="/login">Volver al login</a>
 }
 
-<p><a routerLink="/login">Volver al login</a></p>
+@if (!terminado) {
+  <form (ngSubmit)="registrar()" #f="ngForm">
+    <p><label>Nombre <input name="nombre" [(ngModel)]="nombre" required></label></p>
+    <p><label>Apellidos <input name="apellidos" [(ngModel)]="apellidos" required></label></p>
+    <p><label>Correo <input name="correo" type="email" [(ngModel)]="correo" required></label></p>
+    <p><label>Contraseña <input name="password" type="password" [(ngModel)]="password" required></label></p>
+    <p><label>Repite la contraseña <input name="confirmacionPassword" type="password" [(ngModel)]="confirmacionPassword" required></label></p>
+
+    <p>Firma (dibújala con el ratón o con el dedo):</p>
+    <canvas #lienzo width="400" height="150"
+            style="border: 1px solid #333; touch-action: none; max-width: 100%;"
+            (pointerdown)="empezar($event)"
+            (pointermove)="dibujar($event)"
+            (pointerup)="terminar()"
+            (pointerleave)="terminar()"></canvas>
+    <p><button type="button" (click)="borrar()">Borrar firma</button></p>
+
+    <p>Pago único de 100 € (tarjeta de prueba 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC):</p>
+    <div id="card-element" style="max-width: 400px; padding: 8px; border: 1px solid #999;"></div>
+
+    <p><button type="submit" [disabled]="enCurso || !f.form.valid">Crear cuenta y pagar 100 €</button></p>
+  </form>
+
+  @if (error) {
+    <p class="error">{{ error }}</p>
+  }
+
+  <p><a routerLink="/login">Volver al login</a></p>
+}

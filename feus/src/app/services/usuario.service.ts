@@ -42,6 +42,19 @@ export class UsuarioService {
     return this.http.post(`${this.urlUsuarios}/registrar`, request);
   }
 
+  // Ciudadano, fase 1: crea la cuenta (con firma) y devuelve el clientSecret del pago de 100 EUR
+  registrarCiudadano(request: {
+    nombre: string; apellidos: string; correo: string;
+    password: string; confirmacionPassword: string; firma: string;
+  }) {
+    return this.http.post<{ clientSecret: string }>(`${this.urlUsuarios}/registrarCiudadano`, request);
+  }
+
+  // Ciudadano, fase 2: beusu comprueba con Stripe que se pago y envia el correo
+  confirmarPagoRegistro(request: { correo: string; clientSecret: string }) {
+    return this.http.post(`${this.urlUsuarios}/confirmarPagoRegistro`, request);
+  }
+
   solicitarNuevaPassword(correo: string) {
     return this.http.post(`${this.urlUsuarios}/solicitarNuevaPassword`, { correo });
   }
