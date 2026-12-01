@@ -42,11 +42,24 @@ public class MunicipioService {
 
         List<FeatureDto> features = cartoCiudadClient.load(name, offset, limit);
 
+        // Centro del municipio: media de las coordenadas de sus puntos de interés
+        // (idee.es devuelve [longitud, latitud])
+        double sumaLatitud = 0;
+        double sumaLongitud = 0;
+        for (FeatureDto dto : features) {
+            sumaLongitud += dto.geometry().coordinates().get(0);
+            sumaLatitud += dto.geometry().coordinates().get(1);
+        }
+
         if (municipio == null) {
             municipio = new Municipio();
             municipio.setName(name);
-            this.dao.save(municipio);
         }
+        if (municipio.getLatitude() == null && !features.isEmpty()) {
+            municipio.setLatitude(sumaLatitud / features.size());
+            municipio.setLongitude(sumaLongitud / features.size());
+        }
+        this.dao.save(municipio);
 
         final int BATCH_SIZE = 500;
         int processed = 0;
@@ -55,7 +68,7 @@ public class MunicipioService {
         for (FeatureDto dto : features) {
             Feature feature = new Feature();
             feature.setIdeeId(dto.id());
-                       // idee.es (GeoJSON) devuelve [longitud, latitud]
+            // idee.es (GeoJSON) devuelve [longitud, latitud]
             feature.setLongitude(dto.geometry().coordinates().get(0));
             feature.setLatitude(dto.geometry().coordinates().get(1));
             feature.setMunicipio(municipio);
