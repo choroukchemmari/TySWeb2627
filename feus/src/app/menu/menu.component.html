@@ -1,0 +1,13 @@
+@if (usuario$ | async; as usuario) {
+  <h1>Bicicletas eléctricas</h1>
+  <p>Hola, {{ usuario.nombre }} {{ usuario.apellidos }}</p>
+
+  <nav>
+    <button (click)="select(1)">Alquilar una bicicleta</button>
+    <button (click)="cerrarSesion()">Cerrar sesión</button>
+  </nav>
+
+  @if (selectedOption === 1) {
+    <p>Próximamente: alquilar con geolocalización.</p>
+  }
+}
