@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.view.RedirectView;
 
 import edu.uclm.esi.tysweb.beusu.dto.ConfirmarPagoRegistroRequest;
+import edu.uclm.esi.tysweb.beusu.dto.FirmaDto;
 import edu.uclm.esi.tysweb.beusu.dto.LoginRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginResponse;
 import edu.uclm.esi.tysweb.beusu.dto.NuevaPasswordRequest;
@@ -65,6 +66,12 @@ public class CuentaController {
     @GetMapping("/validateSession")
     public SesionDto validateSession(@RequestParam String sessionToken) {
         return this.service.validateSession(sessionToken);
+    }
+
+    // Firma del ciudadano de la sesion (el token va en la query; el registro de operaciones no la guarda)
+    @GetMapping("/firma")
+    public FirmaDto firma(@RequestParam String sessionToken) {
+        return this.service.obtenerFirma(sessionToken);
     }
 
     @PostMapping("/logout")

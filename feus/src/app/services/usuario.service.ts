@@ -55,6 +55,13 @@ export class UsuarioService {
     return this.http.post(`${this.urlUsuarios}/confirmarPagoRegistro`, request);
   }
 
+  // Firma dibujada al registrarse (el ciudadano la ve en cada login)
+  obtenerFirma() {
+    return this.http.get<{ firma: string }>(`${this.urlUsuarios}/firma`, {
+      params: { sessionToken: this.getSessionToken() ?? '' }
+    });
+  }
+
   solicitarNuevaPassword(correo: string) {
     return this.http.post(`${this.urlUsuarios}/solicitarNuevaPassword`, { correo });
   }

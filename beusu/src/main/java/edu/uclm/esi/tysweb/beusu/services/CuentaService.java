@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import edu.uclm.esi.tysweb.beusu.dao.CuentaDao;
 import edu.uclm.esi.tysweb.beusu.dao.IntentoLoginFallidoDao;
 import edu.uclm.esi.tysweb.beusu.dto.ConfirmarPagoRegistroRequest;
+import edu.uclm.esi.tysweb.beusu.dto.FirmaDto;
 import edu.uclm.esi.tysweb.beusu.dto.LoginRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginResponse;
 import edu.uclm.esi.tysweb.beusu.dto.NuevaPasswordRequest;
@@ -239,6 +240,15 @@ public class CuentaService {
         }
 
         return new SesionDto(cuenta.getNombre(), cuenta.getApellidos(), cuenta.getCorreo(), cuenta.getMunicipio());
+    }
+
+    // Firma dibujada al crear la cuenta de ciudadano (se muestra en cada login)
+    public FirmaDto obtenerFirma(String tokenSesion) {
+        this.validateSession(tokenSesion); // 401 si no hay sesion valida
+        Cuenta cuenta = this.dao.findByTokenSesion(tokenSesion);
+        if (cuenta.getFirma() == null)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Esta cuenta no tiene firma");
+        return new FirmaDto(cuenta.getFirma());
     }
 
     public void logout(String tokenSesion) {

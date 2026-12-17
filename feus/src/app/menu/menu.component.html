@@ -2,6 +2,13 @@
   <h1>Bicicletas eléctricas</h1>
   <p>Hola, {{ usuario.nombre }} {{ usuario.apellidos }}</p>
 
+  @if (firma) {
+    <div class="firma">
+      <p>Tu firma:</p>
+      <img [src]="firma" alt="Firma del ciudadano" style="border: 1px solid #ccc; max-width: 300px;" />
+    </div>
+  }
+
   <nav>
     <button (click)="select(1)">Alquilar una bicicleta</button>
     <button (click)="cerrarSesion()">Cerrar sesión</button>
