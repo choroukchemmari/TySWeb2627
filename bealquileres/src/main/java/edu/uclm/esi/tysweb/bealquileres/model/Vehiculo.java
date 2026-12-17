@@ -2,6 +2,9 @@ package edu.uclm.esi.tysweb.bealquileres.model;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,7 +39,10 @@ public class Vehiculo {
     private Estacion estacion;
 
     // Estado de la bicicleta y observaciones del funcionario (pinchada, robada...)
+    // Se guarda como texto (no como ENUM de MySQL) para poder añadir estados nuevos
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 20)
     private EstadoVehiculo estado = EstadoVehiculo.DISPONIBLE;
 
     @Column(length = 500)

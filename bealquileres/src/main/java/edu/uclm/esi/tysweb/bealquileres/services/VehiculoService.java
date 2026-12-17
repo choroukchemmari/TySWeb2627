@@ -96,6 +96,10 @@ public class VehiculoService {
             if (v.getMunicipio() == null || !v.getMunicipio().getId().equals(municipio.getId()))
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Alguna de las bicicletas no pertenece a su municipio");
+            // 409: una bicicleta alquilada la tiene un ciudadano: no se puede ubicar
+            if (v.getEstado() == EstadoVehiculo.ALQUILADA)
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "La bicicleta " + v.getId() + " está alquilada y no se puede ubicar");
             if (v.getEstacion() == null || !v.getEstacion().getId().equals(estacion.getId()))
                 nuevas++;
         }
@@ -131,9 +135,12 @@ public class VehiculoService {
         try {
             nuevoEstado = EstadoVehiculo.valueOf(estado.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
+            nuevoEstado = null;
+        }
+        // ALQUILADA solo la pone el caso Alquilar, no el funcionario
+        if (nuevoEstado == null || nuevoEstado == EstadoVehiculo.ALQUILADA)
             throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE,
                     "Estado no válido. Estados posibles: DISPONIBLE, PINCHADA, AVERIADA, ROBADA, BAJA");
-        }
         if (observaciones != null && observaciones.length() > MAX_OBSERVACIONES)
             throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE,
                     "Las observaciones admiten como máximo " + MAX_OBSERVACIONES + " caracteres");
@@ -150,6 +157,11 @@ public class VehiculoService {
         // 403: la bicicleta es de otro municipio (o no está asignada a ninguno)
         if (vehiculo.getMunicipio() == null || !vehiculo.getMunicipio().getId().equals(municipio.getId()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La bicicleta no pertenece a su municipio");
+
+        // 409: mientras la tiene un ciudadano no se le cambia el estado
+        if (vehiculo.getEstado() == EstadoVehiculo.ALQUILADA)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La bicicleta está alquilada: no se puede cambiar su estado hasta que la devuelvan");
 
         vehiculo.setEstado(nuevoEstado);
         vehiculo.setObservaciones(observaciones);

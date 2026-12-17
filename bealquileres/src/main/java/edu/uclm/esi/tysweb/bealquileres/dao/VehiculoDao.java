@@ -2,14 +2,17 @@ package edu.uclm.esi.tysweb.bealquileres.dao;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import edu.uclm.esi.tysweb.bealquileres.model.Estacion;
 import edu.uclm.esi.tysweb.bealquileres.model.Municipio;
 import edu.uclm.esi.tysweb.bealquileres.model.Vehiculo;
+import jakarta.persistence.LockModeType;
 
 public interface VehiculoDao extends JpaRepository<Vehiculo, Long> {
 
@@ -18,6 +21,14 @@ public interface VehiculoDao extends JpaRepository<Vehiculo, Long> {
     Integer countByMunicipioIdIsNull();
 
     long countByEstacion(Estacion estacion);
+
+    List<Vehiculo> findByEstacion(Estacion estacion);
+
+    // Bloquea la fila de la bicicleta hasta el final de la transacción, para que
+    // dos ciudadanos no puedan alquilar a la vez la misma bicicleta (RC-CON)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Vehiculo v where v.id = :id")
+    Optional<Vehiculo> findByIdForUpdate(@Param("id") Long id);
 
     List<Vehiculo> findByReservaId(String reservaId);
 

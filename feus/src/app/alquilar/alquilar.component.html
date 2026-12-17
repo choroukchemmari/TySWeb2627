@@ -1,0 +1,45 @@
+<h2>Alquilar una bicicleta</h2>
+
+@if (cargando) {
+  <p>Cargando...</p>
+}
+
+@if (mensajeError) {
+  <p class="error">{{ mensajeError }}</p>
+}
+
+@if (alquiler) {
+  <h3>Tienes alquilada la bicicleta {{ alquiler.matricula }}</h3>
+  <p>La cogiste en la estación {{ alquiler.estacionOrigen }} el {{ alquiler.fechaInicio | date:'dd/MM/yyyy HH:mm' }}.</p>
+  <p>Batería: {{ alquiler.bateria | number:'1.0-0' }} %</p>
+  <p>Cuando la dejes en una estación podrás alquilar otra.</p>
+}
+
+@if (estacion) {
+  <p>
+    Ubicación usada (de prueba, no la real):
+    {{ ubicacion.latitud | number:'1.4-4' }}, {{ ubicacion.longitud | number:'1.4-4' }}
+  </p>
+
+  <h3>Estación más cercana: {{ estacion.direccion }} ({{ estacion.municipio }})</h3>
+  <p>Está a {{ estacion.distanciaMetros }} metros.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Bicicleta</th>
+        <th>Batería</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (bici of estacion.bicis; track bici.id) {
+        <tr>
+          <td>{{ bici.matricula }}</td>
+          <td>{{ bici.bateria | number:'1.0-0' }} %</td>
+          <td><button (click)="alquilar(bici.id)" [disabled]="enviando">Alquilar</button></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

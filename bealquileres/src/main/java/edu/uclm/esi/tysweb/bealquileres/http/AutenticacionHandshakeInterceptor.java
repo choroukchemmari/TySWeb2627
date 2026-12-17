@@ -40,6 +40,11 @@ public class AutenticacionHandshakeInterceptor implements HandshakeInterceptor {
 
         try {
             SesionDto sesion = this.beusuClient.validar(token);
+            // El mapa del municipio es solo para el personal del ayuntamiento
+            if (!SoloAyuntamientoInterceptor.AYUNTAMIENTO.equals(sesion.tipo())) {
+                response.setStatusCode(HttpStatus.FORBIDDEN);
+                return false;
+            }
             attributes.put("sesion", sesion);
             return true;
         } catch (ResponseStatusException e) {

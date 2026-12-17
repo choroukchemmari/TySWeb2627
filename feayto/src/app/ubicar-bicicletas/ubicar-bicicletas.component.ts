@@ -31,7 +31,8 @@ export class UbicarBicicletasComponent implements OnInit {
       error: error => this.fallo(error)
     });
     this.bicicletasService.misBicicletas().subscribe({
-      next: lista => this.bicicletas = lista,
+      // Las alquiladas las tiene un ciudadano: no se pueden ubicar
+      next: lista => this.bicicletas = lista.filter(b => b.estado !== 'ALQUILADA'),
       error: error => this.fallo(error)
     });
   }

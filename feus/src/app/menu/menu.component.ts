@@ -1,11 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { UsuarioService } from '../services/usuario.service';
+import { AlquilarComponent } from '../alquilar/alquilar.component';
 
 @Component({
   selector: 'app-menu',
   standalone: true,
-  imports: [AsyncPipe],
+  imports: [AsyncPipe, AlquilarComponent],
   templateUrl: './menu.component.html'
 })
 export class MenuComponent implements OnInit {

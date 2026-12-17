@@ -239,7 +239,8 @@ public class CuentaService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión ha caducado");
         }
 
-        return new SesionDto(cuenta.getNombre(), cuenta.getApellidos(), cuenta.getCorreo(), cuenta.getMunicipio());
+        return new SesionDto(cuenta.getNombre(), cuenta.getApellidos(), cuenta.getCorreo(), cuenta.getMunicipio(),
+                cuenta.getTipo(), cuenta.getFechaPagoRegistro() != null);
     }
 
     // Firma dibujada al crear la cuenta de ciudadano (se muestra en cada login)
