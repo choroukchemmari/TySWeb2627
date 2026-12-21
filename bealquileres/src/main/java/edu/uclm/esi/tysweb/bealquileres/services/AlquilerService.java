@@ -95,8 +95,10 @@ public class AlquilerService {
 
         Feature punto = mejor.getFeature();
         String direccion = punto.getName() + (punto.getNumber() != null ? " " + punto.getNumber() : "");
+        // Batería real (con la carga acumulada en la estación)
+        LocalDateTime ahora = LocalDateTime.now();
         List<BiciAlquilableDto> bicis = bicisMejor.stream()
-                .map(v -> new BiciAlquilableDto(v.getId(), v.getMatricula(), v.getBateria()))
+                .map(v -> new BiciAlquilableDto(v.getId(), v.getMatricula(), v.bateriaActual(ahora)))
                 .toList();
 
         return new EstacionCercanaDto(mejor.getId(), direccion, mejor.getMunicipio().getName(),
@@ -141,6 +143,8 @@ public class AlquilerService {
 
         // Se libera la bicicleta: deja de estar en la estación y queda ALQUILADA
         // (así el ayuntamiento no puede ubicarla ni cambiarle el estado mientras tanto)
+        // Antes de salir se guarda la batería ya cargada (fuera de la estación no se carga)
+        vehiculo.consolidarCarga(LocalDateTime.now());
         vehiculo.setEstacion(null);
         vehiculo.setEstado(EstadoVehiculo.ALQUILADA);
         this.vehiculoDao.save(vehiculo);
@@ -204,9 +208,10 @@ public class AlquilerService {
         vehiculo.setLongitud(punto.getLongitude());
         vehiculo.setEstado(EstadoVehiculo.DISPONIBLE);
 
-        // Batería: 50 km de autonomía al 100 %, nunca por debajo de 0
+        // Batería: 50 km de autonomía al 100 %, nunca por debajo de 0. Se guarda ya
+        // descontada con la hora de ahora: desde aquí empieza a cargarse en la estación
         double bateria = vehiculo.getBateria() == null ? 100.0 : vehiculo.getBateria();
-        vehiculo.setBateria(Math.max(0.0, bateria - metros * 100.0 / AUTONOMIA_METROS));
+        vehiculo.fijarBateria(bateria - metros * 100.0 / AUTONOMIA_METROS, LocalDateTime.now());
         double distancia = vehiculo.getDistanciaTotal() == null ? 0.0 : vehiculo.getDistanciaTotal();
         vehiculo.setDistanciaTotal(distancia + metros);
         this.vehiculoDao.save(vehiculo);
@@ -299,7 +304,7 @@ public class AlquilerService {
     private List<Vehiculo> bicisAlquilables(Estacion estacion) {
         return this.vehiculoDao.findByEstacion(estacion).stream()
                 .filter(AlquilerService::esAlquilable)
-                .sorted(Comparator.comparing(Vehiculo::getBateria, Comparator.nullsLast(Comparator.reverseOrder())))
+                .sorted(Comparator.comparingDouble((Vehiculo v) -> v.bateriaActual(LocalDateTime.now())).reversed())
                 .toList();
     }
 

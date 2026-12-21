@@ -8,6 +8,7 @@ export interface BicicletaMia {
   observaciones: string | null;
   estacionId: string | null;
   activo: boolean;
+  bateria: number;   // % actual (con la carga acumulada en la estación)
 }
 
 @Injectable({

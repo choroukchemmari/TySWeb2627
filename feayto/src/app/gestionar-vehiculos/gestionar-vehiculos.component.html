@@ -14,6 +14,7 @@
       <tr>
         <th>Bicicleta</th>
         <th>Estación</th>
+        <th>Batería</th>
         <th>Estado</th>
         <th>Observaciones</th>
         <th></th>
@@ -26,11 +27,13 @@
           @if (f.estado === 'ALQUILADA') {
             <!-- La tiene un ciudadano: no se puede cambiar hasta que la devuelva -->
             <td>Alquilada</td>
+            <td>{{ f.bateria | number:'1.0-0' }} %</td>
             <td>ALQUILADA</td>
             <td>{{ f.observaciones }}</td>
             <td></td>
           } @else {
             <td>{{ f.estacionId ? 'Sí' : 'Sin ubicar' }}</td>
+            <td>{{ f.bateria | number:'1.0-0' }} %</td>
             <td>
               <select [(ngModel)]="f.estadoEdit">
                 @for (e of estados; track e) {

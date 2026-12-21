@@ -28,6 +28,10 @@ public class MigracionBaseDatos implements ApplicationRunner {
         this.jdbc.update("UPDATE vehiculo SET estado = 'ALQUILADA' "
                 + "WHERE id IN (SELECT vehiculo_id FROM alquiler WHERE fecha_fin IS NULL)");
 
+        // Bicicletas aparcadas sin hora de batería (de antes de existir la carga): empiezan a cargarse ahora
+        this.jdbc.update("UPDATE vehiculo SET bateria_actualizada = NOW() "
+                + "WHERE estacion_id IS NOT NULL AND bateria_actualizada IS NULL");
+
         // Alquileres en curso creados antes de existir la columna correo_activo
         this.jdbc.update("UPDATE alquiler SET correo_activo = correo "
                 + "WHERE fecha_fin IS NULL AND correo_activo IS NULL");

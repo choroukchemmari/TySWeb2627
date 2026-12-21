@@ -1,5 +1,6 @@
 package edu.uclm.esi.tysweb.bealquileres.services;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -116,9 +117,12 @@ public class VehiculoService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La estación solo admite " + estacion.getCapacidad() + " bicicletas y ya tiene " + ocupadas);
 
-        // Las bicicletas adoptan las coordenadas de la estación
+        // Las bicicletas adoptan las coordenadas de la estación. Antes se guarda la
+        // carga que llevaran acumulada, y desde ahora se cargan en la nueva estación
         Feature punto = estacion.getFeature();
+        LocalDateTime ahora = LocalDateTime.now();
         for (Vehiculo v : vehiculos) {
+            v.consolidarCarga(ahora);
             v.setEstacion(estacion);
             v.setLatitud(punto.getLatitude());
             v.setLongitud(punto.getLongitude());
@@ -183,20 +187,23 @@ public class VehiculoService {
         if (municipio == null)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El municipio no está cargado");
 
+        LocalDateTime ahora = LocalDateTime.now();
         return this.dao.findAll().stream()
                 .filter(v -> v.getMunicipio() != null && v.getMunicipio().getId().equals(municipio.getId()))
                 .filter(v -> v.getPrerreservaExpira() == null)
                 .sorted((a, b) -> a.getId().compareTo(b.getId()))
                 .map(v -> new VehiculoMioDto(v.getId(), v.getEstado().name(), v.getObservaciones(),
-                        v.getEstacion() != null ? v.getEstacion().getId() : null, v.getActivo()))
+                        v.getEstacion() != null ? v.getEstacion().getId() : null, v.getActivo(),
+                        v.bateriaActual(ahora)))
                 .toList();
     }
     
 
     public List<VehiculoDto> getVehiculos() {
+        LocalDateTime ahora = LocalDateTime.now();
         return this.dao.findAll().stream()
                 .map(v -> new VehiculoDto(v.getId(), v.getMatricula(),
-                        v.getLatitud(), v.getLongitud(), v.getDistanciaTotal(), v.getBateria(),
+                        v.getLatitud(), v.getLongitud(), v.getDistanciaTotal(), v.bateriaActual(ahora),
                         v.getActivo(), v.getMunicipio() != null ? v.getMunicipio().getName() : null))
                 .toList();
     }

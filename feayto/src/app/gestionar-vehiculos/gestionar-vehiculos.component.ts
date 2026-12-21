@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
 import { BicicletaMia, BicicletasService } from '../services/bicicletas.service';
 
 interface Fila extends BicicletaMia {
@@ -10,7 +11,7 @@ interface Fila extends BicicletaMia {
 @Component({
   selector: 'app-gestionar-vehiculos',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DecimalPipe],
   templateUrl: './gestionar-vehiculos.component.html'
 })
 export class GestionarVehiculosComponent implements OnInit {

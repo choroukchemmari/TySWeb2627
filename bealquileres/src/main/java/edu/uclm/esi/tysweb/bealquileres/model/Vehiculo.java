@@ -1,5 +1,6 @@
 package edu.uclm.esi.tysweb.bealquileres.model;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -25,7 +26,11 @@ public class Vehiculo {
     private Double longitud;
 
     private Double distanciaTotal = 0.0;
+    // Batería guardada (%) y hora en que se guardó. Mientras la bicicleta está
+    // aparcada en una estación se carga: ver bateriaActual()
     private Double bateria = 100.0;
+
+    private LocalDateTime bateriaActualizada;
 
     private Boolean activo = true;
 
@@ -93,6 +98,37 @@ public class Vehiculo {
 
     public void setBateria(Double bateria) {
         this.bateria = bateria;
+    }
+
+    public LocalDateTime getBateriaActualizada() {
+        return bateriaActualizada;
+    }
+
+    // Puntos de batería que gana por hora aparcada en una estación (carga completa en 4 h)
+    public static final double CARGA_POR_HORA = 25.0;
+
+    /**
+     * Batería real en el momento "ahora": si está aparcada en una estación, la
+     * guardada + 25 puntos por hora desde que se guardó, con tope 100.
+     * Si no está en ninguna estación (por ejemplo, alquilada), no se carga.
+     */
+    public double bateriaActual(LocalDateTime ahora) {
+        double base = this.bateria == null ? 100.0 : this.bateria;
+        if (this.estacion == null || this.bateriaActualizada == null || ahora.isBefore(this.bateriaActualizada))
+            return base;
+        double horas = Duration.between(this.bateriaActualizada, ahora).toMillis() / 3_600_000.0;
+        return Math.min(100.0, base + CARGA_POR_HORA * horas);
+    }
+
+    // Guarda la batería y la hora (a partir de aquí cuenta la carga si está aparcada)
+    public void fijarBateria(double valor, LocalDateTime ahora) {
+        this.bateria = Math.max(0.0, Math.min(100.0, valor));
+        this.bateriaActualizada = ahora;
+    }
+
+    // Guarda la carga acumulada hasta "ahora" (antes de que la bicicleta cambie de sitio)
+    public void consolidarCarga(LocalDateTime ahora) {
+        this.fijarBateria(this.bateriaActual(ahora), ahora);
     }
 
     public Boolean getActivo() {
