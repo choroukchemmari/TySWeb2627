@@ -4,5 +4,5 @@ import java.time.LocalDateTime;
 
 // Alquiler en curso del ciudadano
 public record AlquilerDto(String id, Long vehiculoId, String matricula, Double bateria,
-        String estacionOrigen, LocalDateTime fechaInicio) {
+        String estacionOrigen, String estacionDestino, LocalDateTime fechaInicio) {
 }

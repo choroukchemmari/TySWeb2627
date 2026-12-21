@@ -1,6 +1,7 @@
 package edu.uclm.esi.tysweb.bealquileres.services;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -14,10 +15,29 @@ public class SimuladorClient {
 
     private final RestClient restClient;
 
-    public SimuladorClient(@Value("${simulador.url:http://localhost:8082}") String simuladorUrl) {
+    // Clave compartida con el simulador para las llamadas entre servidores
+    private final String apiKey;
+
+    public SimuladorClient(@Value("${simulador.url:http://localhost:8082}") String simuladorUrl,
+                           @Value("${servicios.api-key}") String apiKey) {
         this.restClient = RestClient.builder()
                 .baseUrl(simuladorUrl)
                 .build();
+        this.apiKey = apiKey;
+    }
+
+    /**
+     * Avisa al simulador de que un ciudadano ha alquilado la bicicleta: empieza
+     * a circular desde el punto de interés de su estación hacia el de la estación de destino.
+     */
+    public void avisarAlquiler(long matricula, String municipio, String featureOrigenId, String featureDestinoId) {
+        this.restClient.post()
+                .uri("/simulador/alquiler")
+                .header("X-Api-Key", this.apiKey)
+                .body(Map.of("matricula", matricula, "municipio", municipio,
+                        "featureOrigenId", featureOrigenId, "featureDestinoId", featureDestinoId))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     public List<VehiculoSimulado> getVehiculos(String city) {

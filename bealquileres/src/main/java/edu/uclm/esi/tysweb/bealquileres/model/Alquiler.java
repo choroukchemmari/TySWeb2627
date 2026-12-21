@@ -38,6 +38,12 @@ public class Alquiler {
     @JoinColumn(name = "estacion_origen_id", nullable = false)
     private Estacion estacionOrigen;
 
+    // Estación a la que va la bicicleta (la elige bealquileres al alquilar: otra
+    // estación del municipio con hueco). Su hueco queda reservado mientras dure el alquiler
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "estacion_destino_id")
+    private Estacion estacionDestino;
+
     @Column(nullable = false)
     private LocalDateTime fechaInicio;
 
@@ -65,6 +71,9 @@ public class Alquiler {
 
     public Estacion getEstacionOrigen() { return estacionOrigen; }
     public void setEstacionOrigen(Estacion estacionOrigen) { this.estacionOrigen = estacionOrigen; }
+
+    public Estacion getEstacionDestino() { return estacionDestino; }
+    public void setEstacionDestino(Estacion estacionDestino) { this.estacionDestino = estacionDestino; }
 
     public LocalDateTime getFechaInicio() { return fechaInicio; }
     public void setFechaInicio(LocalDateTime fechaInicio) { this.fechaInicio = fechaInicio; }

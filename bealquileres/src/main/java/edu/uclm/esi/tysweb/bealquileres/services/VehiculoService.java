@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import edu.uclm.esi.tysweb.bealquileres.dao.AlquilerDao;
 import edu.uclm.esi.tysweb.bealquileres.dao.EstacionDao;
 import edu.uclm.esi.tysweb.bealquileres.dao.MunicipioDao;
 import edu.uclm.esi.tysweb.bealquileres.dao.VehiculoDao;
@@ -35,6 +36,9 @@ public class VehiculoService {
 
     @Autowired
     private EstacionDao estacionDao;
+
+    @Autowired
+    private AlquilerDao alquilerDao;
 
     public void createVehicles(Integer numberOfVehicles) {
         List<Vehiculo> vehiculos = new ArrayList<>();
@@ -105,7 +109,9 @@ public class VehiculoService {
         }
 
         // 409: no caben en la estación
-        long ocupadas = this.dao.countByEstacion(estacion);
+        // Cuentan las aparcadas y las alquiladas que ya van hacia ella (hueco reservado)
+        long ocupadas = this.dao.countByEstacion(estacion)
+                + this.alquilerDao.countByEstacionDestinoAndFechaFinIsNull(estacion);
         if (ocupadas + nuevas > estacion.getCapacidad())
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La estación solo admite " + estacion.getCapacidad() + " bicicletas y ya tiene " + ocupadas);

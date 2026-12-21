@@ -1,13 +1,19 @@
 package edu.uclm.esi.tysweb.bealquileres.services;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import edu.uclm.esi.tysweb.bealquileres.dao.AlquilerDao;
@@ -33,14 +39,19 @@ public class AlquilerService {
 
     private static final String CIUDADANO = "CIUDADANO";
 
+    private static final Logger log = LoggerFactory.getLogger(AlquilerService.class);
+
     private final EstacionDao estacionDao;
     private final VehiculoDao vehiculoDao;
     private final AlquilerDao alquilerDao;
+    private final SimuladorClient simuladorClient;
 
-    public AlquilerService(EstacionDao estacionDao, VehiculoDao vehiculoDao, AlquilerDao alquilerDao) {
+    public AlquilerService(EstacionDao estacionDao, VehiculoDao vehiculoDao, AlquilerDao alquilerDao,
+            SimuladorClient simuladorClient) {
         this.estacionDao = estacionDao;
         this.vehiculoDao = vehiculoDao;
         this.alquilerDao = alquilerDao;
+        this.simuladorClient = simuladorClient;
     }
 
     /**
@@ -122,6 +133,9 @@ public class AlquilerService {
         if (estacion == null || !esAlquilable(vehiculo))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Esa bicicleta no está disponible");
 
+        // 409: tiene que haber otra estación del municipio con hueco a la que llevarla
+        Estacion destino = this.elegirDestino(estacion);
+
         // Se libera la bicicleta: deja de estar en la estación y queda ALQUILADA
         // (así el ayuntamiento no puede ubicarla ni cambiarle el estado mientras tanto)
         vehiculo.setEstacion(null);
@@ -131,6 +145,7 @@ public class AlquilerService {
         Alquiler alquiler = new Alquiler();
         alquiler.setVehiculo(vehiculo);
         alquiler.setEstacionOrigen(estacion);
+        alquiler.setEstacionDestino(destino);
         alquiler.empezar(sesion.correo(), LocalDateTime.now());
 
         // 409: si a la vez entró otra petición del mismo ciudadano, la restricción
@@ -142,7 +157,58 @@ public class AlquilerService {
                     "Ya tienes una bicicleta alquilada: déjala en una estación antes de alquilar otra");
         }
 
+        // Se avisa al simulador solo cuando el alquiler ya está guardado (después del commit)
+        this.avisarSimuladorAlTerminar(vehiculo.getId(), estacion.getMunicipio().getName(),
+                estacion.getFeature().getId(), destino.getFeature().getId());
+
         return toDto(alquiler);
+    }
+
+    /**
+     * Elige al azar otra estación del mismo municipio que tenga hueco libre.
+     * Hueco = capacidad - bicicletas aparcadas - bicicletas alquiladas que ya van hacia ella.
+     * La estación elegida se bloquea (FOR UPDATE) y se vuelve a contar, para que dos
+     * alquileres simultáneos no se queden con el mismo último hueco.
+     */
+    private Estacion elegirDestino(Estacion origen) {
+        List<Estacion> candidatas = new ArrayList<>(this.estacionDao.findAll().stream()
+                .filter(e -> e.getMunicipio().getId().equals(origen.getMunicipio().getId()))
+                .filter(e -> !e.getId().equals(origen.getId()))
+                .toList());
+        Collections.shuffle(candidatas);
+
+        for (Estacion candidata : candidatas) {
+            Estacion bloqueada = this.estacionDao.findByIdForUpdate(candidata.getId()).orElse(null);
+            if (bloqueada != null && this.huecosLibres(bloqueada) > 0)
+                return bloqueada;
+        }
+
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "No hay ninguna otra estación con hueco donde dejar la bicicleta");
+    }
+
+    private long huecosLibres(Estacion estacion) {
+        return estacion.getCapacidad()
+                - this.vehiculoDao.countByEstacion(estacion)
+                - this.alquilerDao.countByEstacionDestinoAndFechaFinIsNull(estacion);
+    }
+
+    /**
+     * Registra el aviso al simulador para cuando la transacción se confirme. Si el
+     * simulador no responde, el alquiler sigue siendo válido: solo se anota en el log.
+     */
+    private void avisarSimuladorAlTerminar(long matricula, String municipio, String featureOrigenId,
+            String featureDestinoId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    simuladorClient.avisarAlquiler(matricula, municipio, featureOrigenId, featureDestinoId);
+                } catch (Exception e) {
+                    log.warn("No se ha podido avisar al simulador del alquiler de la bicicleta {}", matricula);
+                }
+            }
+        });
     }
 
     /**
@@ -157,10 +223,16 @@ public class AlquilerService {
 
     private static AlquilerDto toDto(Alquiler alquiler) {
         Vehiculo v = alquiler.getVehiculo();
-        Feature origen = alquiler.getEstacionOrigen().getFeature();
-        String direccion = origen.getName() + (origen.getNumber() != null ? " " + origen.getNumber() : "");
         return new AlquilerDto(alquiler.getId(), v.getId(), v.getMatricula(), v.getBateria(),
-                direccion, alquiler.getFechaInicio());
+                direccion(alquiler.getEstacionOrigen()), direccion(alquiler.getEstacionDestino()),
+                alquiler.getFechaInicio());
+    }
+
+    private static String direccion(Estacion estacion) {
+        if (estacion == null)
+            return null;
+        Feature f = estacion.getFeature();
+        return f.getName() + (f.getNumber() != null ? " " + f.getNumber() : "");
     }
 
     // Disponible, activa y comprada de forma definitiva (sin prerreserva pendiente)

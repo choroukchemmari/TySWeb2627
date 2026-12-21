@@ -14,6 +14,7 @@ export interface Alquiler {
   matricula: string;
   bateria: number;
   estacionOrigen: string;
+  estacionDestino: string | null;
   fechaInicio: string;
 }
 

@@ -9,6 +9,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import edu.uclm.esi.tysweb.simulador.dao.FeatureDao;
 import edu.uclm.esi.tysweb.simulador.dao.MunicipioDao;
+import edu.uclm.esi.tysweb.simulador.dto.AlquilerSimuladoDto;
 import edu.uclm.esi.tysweb.simulador.dto.GeneracionDto;
 import edu.uclm.esi.tysweb.simulador.dto.GeneracionElementDto;
 import edu.uclm.esi.tysweb.simulador.dto.MunicipioDto;
@@ -29,6 +32,8 @@ import edu.uclm.esi.tysweb.simulador.model.VehiculoList;
 
 @Service
 public class SimuladorService {
+    private static final Logger log = LoggerFactory.getLogger(SimuladorService.class);
+
     @Autowired
     private CartoCiudadRouteClient cartoCiudadRouteClient;
     @Autowired
@@ -154,6 +159,46 @@ public class SimuladorService {
         if (vehiculo == null) 
             return List.of();
         return vehiculo.getRuta();
+    }
+
+    /**
+     * Alquiler: bealquileres avisa de que un ciudadano se ha llevado una bicicleta.
+     * La bicicleta empieza a circular (con su matrícula real) desde su estación
+     * hacia la estación de destino que ha elegido bealquileres.
+     */
+    public void iniciarAlquiler(AlquilerSimuladoDto aviso) {
+        log.info("[alquiler] iniciarAlquiler: matrícula {}, municipio '{}', punto de origen {}, punto de destino {}",
+                aviso == null ? null : aviso.matricula(), aviso == null ? null : aviso.municipio(),
+                aviso == null ? null : aviso.featureOrigenId(), aviso == null ? null : aviso.featureDestinoId());
+
+        // 400: faltan datos
+        if (aviso == null || aviso.matricula() == null || aviso.municipio() == null
+                || aviso.featureOrigenId() == null || aviso.featureDestinoId() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Faltan datos del alquiler");
+
+        // 404: municipio o punto de interés desconocidos
+        Municipio municipio = this.municipioDao.findByName(aviso.municipio());
+        if (municipio == null)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Municipio no encontrado");
+        Feature origen = this.featureDao.findById(aviso.featureOrigenId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Punto de interés no encontrado"));
+
+        Feature destino = this.featureDao.findById(aviso.featureDestinoId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Punto de destino no encontrado"));
+
+        Vehiculo vehiculo = new Vehiculo(aviso.matricula(), origen, destino);
+        vehiculo.setRuta(this.getRoute(origen, destino).instructionsData().instruction());
+
+        VehiculoList vehiculos = this.getVehiculosEnCiudad(municipio.getName());
+        vehiculos.add(vehiculo);
+        log.info("[alquiler] Bicicleta {} circulando en '{}': de {} {} a {} {} ({} tramos de ruta)",
+                aviso.matricula(), municipio.getName(), origen.getName(), origen.getNumber(),
+                destino.getName(), destino.getNumber(), vehiculo.getInstrucciones().size());
+        vehiculo.arrancar(() -> {
+            vehiculos.remove(vehiculo);
+            log.info("[alquiler] Bicicleta {} ha terminado su ruta ({} m) y sale del mapa",
+                    aviso.matricula(), Math.round(vehiculo.getDistanciaRecorrida()));
+        });
     }
 
     public List<MunicipioDto> getCities() {
