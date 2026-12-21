@@ -40,6 +40,8 @@ public class SimuladorService {
     private MunicipioDao municipioDao;
     @Autowired
     private FeatureDao featureDao;
+    @Autowired
+    private BealquileresClient bealquileresClient;
 
     private int ultimaMatricula = 1;
     private final static int MAX = 20;
@@ -196,8 +198,18 @@ public class SimuladorService {
                 destino.getName(), destino.getNumber(), vehiculo.getInstrucciones().size());
         vehiculo.arrancar(() -> {
             vehiculos.remove(vehiculo);
+            long metros = Math.round(vehiculo.getDistanciaRecorrida());
             log.info("[alquiler] Bicicleta {} ha terminado su ruta ({} m) y sale del mapa",
-                    aviso.matricula(), Math.round(vehiculo.getDistanciaRecorrida()));
+                    aviso.matricula(), metros);
+
+            // Caso Dejar: solo si de verdad llegó a la estación de destino
+            if (!vehiculo.isLlegado()) {
+                log.warn("[dejar] La bicicleta {} no llegó al destino: no se avisa a bealquileres", aviso.matricula());
+                return;
+            }
+            if (this.bealquileresClient.dejar(aviso.matricula(), vehiculo.getDistanciaRecorrida()))
+                log.info("[dejar] Bicicleta {} dejada en {} {}: aviso aceptado por bealquileres",
+                        aviso.matricula(), destino.getName(), destino.getNumber());
         });
     }
 

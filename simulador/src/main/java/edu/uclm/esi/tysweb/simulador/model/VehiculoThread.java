@@ -76,6 +76,9 @@ public class VehiculoThread implements Runnable {
                 //mostrarPosicion();
             }
         }
+
+        // Ha recorrido todas las instrucciones: está en el destino
+        vehiculo.setLlegado(true);
     }
 
     private void actualizarPosicion(Instruction instruccion, double porcentaje) {

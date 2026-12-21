@@ -39,6 +39,9 @@ public class AlquilerService {
 
     private static final String CIUDADANO = "CIUDADANO";
 
+    // Autonomía de una bicicleta con la batería al 100 %
+    private static final double AUTONOMIA_METROS = 50_000;
+
     private static final Logger log = LoggerFactory.getLogger(AlquilerService.class);
 
     private final EstacionDao estacionDao;
@@ -162,6 +165,54 @@ public class AlquilerService {
                 estacion.getFeature().getId(), destino.getFeature().getId());
 
         return toDto(alquiler);
+    }
+
+    /**
+     * Dejar: el simulador avisa de que la bicicleta ha llegado a la estación de destino.
+     * Se cierra el alquiler, la bicicleta queda DISPONIBLE en esa estación (con sus
+     * coordenadas) y se le resta batería según los metros recorridos.
+     */
+    @Transactional
+    public void dejar(Long vehiculoId, Double metros) {
+        // 400: faltan datos
+        if (vehiculoId == null || metros == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hay que indicar la bicicleta y los metros recorridos");
+
+        // 406: metros imposibles
+        if (metros < 0 || metros.isNaN() || metros.isInfinite())
+            throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Los metros recorridos no son válidos");
+
+        // 404: la bicicleta no existe (se bloquea su fila hasta el final de la transacción)
+        Vehiculo vehiculo = this.vehiculoDao.findByIdForUpdate(vehiculoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La bicicleta no existe"));
+
+        // 409: la bicicleta no está alquilada, o su alquiler no tiene estación de destino
+        Alquiler alquiler = this.alquilerDao.findFirstByVehiculoIdAndFechaFinIsNull(vehiculoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "La bicicleta no está alquilada"));
+        Estacion destino = alquiler.getEstacionDestino();
+        if (destino == null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El alquiler no tiene estación de destino");
+
+        // El ciudadano deja de deber la bicicleta (y se libera el hueco reservado en el destino)
+        alquiler.terminar(LocalDateTime.now());
+        this.alquilerDao.save(alquiler);
+
+        // La bicicleta queda aparcada y disponible en la estación de destino
+        Feature punto = destino.getFeature();
+        vehiculo.setEstacion(destino);
+        vehiculo.setLatitud(punto.getLatitude());
+        vehiculo.setLongitud(punto.getLongitude());
+        vehiculo.setEstado(EstadoVehiculo.DISPONIBLE);
+
+        // Batería: 50 km de autonomía al 100 %, nunca por debajo de 0
+        double bateria = vehiculo.getBateria() == null ? 100.0 : vehiculo.getBateria();
+        vehiculo.setBateria(Math.max(0.0, bateria - metros * 100.0 / AUTONOMIA_METROS));
+        double distancia = vehiculo.getDistanciaTotal() == null ? 0.0 : vehiculo.getDistanciaTotal();
+        vehiculo.setDistanciaTotal(distancia + metros);
+        this.vehiculoDao.save(vehiculo);
+
+        log.info("[dejar] Bicicleta {} dejada en {} tras {} m (batería {} %)", vehiculoId,
+                direccion(destino), Math.round(metros), Math.round(vehiculo.getBateria() * 10) / 10.0);
     }
 
     /**

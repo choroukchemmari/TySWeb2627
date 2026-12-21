@@ -41,7 +41,9 @@ public class WebConfig implements WebMvcConfigurer {
         // Primero se valida la sesión con beusu (401) ...
         registry.addInterceptor(this.autenticacionInterceptor)
                 .addPathPatterns(RUTAS_AYUNTAMIENTO)
-                .addPathPatterns(RUTAS_CIUDADANO);
+                .addPathPatterns(RUTAS_CIUDADANO)
+                // Dejar lo llama el simulador con la clave de servidor, no con sesión
+                .excludePathPatterns("/api/alquileres/dejar");
 
         // ... y después, en las rutas del ayuntamiento, que no sea un ciudadano (403)
         registry.addInterceptor(this.soloAyuntamientoInterceptor)

@@ -20,6 +20,9 @@ public class Vehiculo {
     private int matricula;
     private double kmh;
 
+    // true cuando ha recorrido toda la ruta (no si se cortó antes)
+    private volatile boolean llegado = false;
+
     public Vehiculo(int matricula, Feature origen, Feature destino) {
         this.matricula = matricula;
         this.origen = origen;
@@ -87,6 +90,14 @@ public class Vehiculo {
 
     public void addDistanciaRecorrida(double metros) {
         this.distanciaRecorrida += metros;
+    }
+
+    public boolean isLlegado() {
+        return llegado;
+    }
+
+    public void setLlegado(boolean llegado) {
+        this.llegado = llegado;
     }
 
     public int getMatricula() {
