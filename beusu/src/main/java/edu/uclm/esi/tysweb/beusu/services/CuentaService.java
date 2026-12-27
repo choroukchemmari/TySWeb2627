@@ -395,6 +395,16 @@ public class CuentaService {
         this.cuentaPorTokenRecuperacion(token);
     }
 
+    // Tipo de la cuenta (AYUNTAMIENTO o CIUDADANO) dueña de un token de recuperación, o null
+    // si no hay ninguna. No comprueba la caducidad ni cambia nada: solo sirve para saber a qué
+    // web redirigir el enlace del correo (también cuando ha caducado).
+    public String tipoCuentaPorTokenRecuperacion(String token) {
+        if (this.esVacio(token))
+            return null;
+        Cuenta cuenta = this.dao.findByTokenRecuperacion(token);
+        return cuenta == null ? null : cuenta.getTipo();
+    }
+
     public void crearNuevaPassword(NuevaPasswordRequest request) {
 
         Cuenta cuenta = this.cuentaPorTokenRecuperacion(request.token());

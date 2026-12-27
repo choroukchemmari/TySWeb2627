@@ -63,9 +63,7 @@ public class CuentaController {
     @GetMapping("/confirmar")
     public RedirectView confirmar(@RequestParam String token) {
         String tipo = this.service.confirmar(token);
-        // Cada tipo de cuenta tiene su propio front: ciudadanos en feus, ayuntamiento en feayto
-        String front = Cuenta.CIUDADANO.equals(tipo) ? this.feusUrl : this.feaytoUrl;
-        return new RedirectView(front + "/login");
+        return new RedirectView(this.frontDe(tipo) + "/login");
     }
 
     // Paso 1 del login: correo y contraseña -> token temporal de 2FA (todavía no hay sesión)
@@ -108,19 +106,27 @@ public class CuentaController {
         this.service.solicitarNuevaPassword(request.correo());
     }
 
-    // Enlace del correo: valida el token y redirige a la pagina de feayto
+    // Enlace del correo: valida el token y redirige a la pagina de nueva contraseña de su web
+    // (feus si la cuenta es de ciudadano, feayto si es de ayuntamiento o no se sabe)
     @GetMapping("/nuevaPassword")
     public RedirectView nuevaPassword(@RequestParam(required = false) String token) {
+        // El tipo se mira antes de validar, porque al caducar el token se borra
+        String front = this.frontDe(this.service.tipoCuentaPorTokenRecuperacion(token));
         try {
             this.service.validarTokenRecuperacion(token);
-            return new RedirectView(this.feaytoUrl + "/nueva-password?token=" + token);
+            return new RedirectView(front + "/nueva-password?token=" + token);
         } catch (ResponseStatusException e) {
-            return new RedirectView(this.feaytoUrl + "/nueva-password?error=1");
+            return new RedirectView(front + "/nueva-password?error=1");
         }
     }
 
     @PostMapping("/nuevaPassword")
     public void crearNuevaPassword(@RequestBody NuevaPasswordRequest request) {
         this.service.crearNuevaPassword(request);
+    }
+
+    // Cada tipo de cuenta tiene su propio front: ciudadanos en feus, ayuntamiento (o desconocido) en feayto
+    private String frontDe(String tipo) {
+        return Cuenta.CIUDADANO.equals(tipo) ? this.feusUrl : this.feaytoUrl;
     }
 }
