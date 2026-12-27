@@ -26,6 +26,7 @@ import edu.uclm.esi.tysweb.beusu.dto.RegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.SesionDto;
 import edu.uclm.esi.tysweb.beusu.dto.SolicitarPasswordRequest;
 import edu.uclm.esi.tysweb.beusu.dto.VerificarCodigoRequest;
+import edu.uclm.esi.tysweb.beusu.model.Cuenta;
 import edu.uclm.esi.tysweb.beusu.services.CuentaService;
 
 @RestController
@@ -38,6 +39,9 @@ public class CuentaController {
 
     @Value("${feayto.url}")
     private String feaytoUrl;
+
+    @Value("${feus.url}")
+    private String feusUrl;
 
     @PostMapping("/registrar")
     public void registrar(@RequestBody RegistroRequest request) {
@@ -58,8 +62,10 @@ public class CuentaController {
 
     @GetMapping("/confirmar")
     public RedirectView confirmar(@RequestParam String token) {
-        this.service.confirmar(token);
-        return new RedirectView(this.feaytoUrl + "/login");
+        String tipo = this.service.confirmar(token);
+        // Cada tipo de cuenta tiene su propio front: ciudadanos en feus, ayuntamiento en feayto
+        String front = Cuenta.CIUDADANO.equals(tipo) ? this.feusUrl : this.feaytoUrl;
+        return new RedirectView(front + "/login");
     }
 
     // Paso 1 del login: correo y contraseña -> token temporal de 2FA (todavía no hay sesión)

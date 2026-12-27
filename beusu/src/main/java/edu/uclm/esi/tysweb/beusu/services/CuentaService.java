@@ -185,7 +185,8 @@ public class CuentaService {
         this.emailService.enviarConfirmacionRegistro(cuenta.getCorreo(), cuenta.getToken());
     }
 
-    public void confirmar(String token) {
+    // Devuelve el tipo de la cuenta (AYUNTAMIENTO o CIUDADANO) para saber a qué login redirigir
+    public String confirmar(String token) {
 
         Cuenta cuenta = this.dao.findByToken(token);
 
@@ -204,6 +205,8 @@ public class CuentaService {
         this.dao.save(cuenta);
 
         this.emailService.enviarCuentaConfirmada(cuenta.getCorreo());
+
+        return cuenta.getTipo();
     }
 
     /**
