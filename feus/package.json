@@ -6,7 +6,9 @@
     "start": "ng serve --port 4201",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "cucumber": "cross-env TSX_TSCONFIG_PATH=./tsconfig.cucumber.json cucumber-js --config features/cucumber.cjs",
+    "cucumber:preparar": "tsx --tsconfig ./tsconfig.cucumber.json features/preparar-cuenta.ts"
   },
   "private": true,
   "dependencies": {
@@ -28,14 +30,19 @@
     "@angular-devkit/build-angular": "^18.2.4",
     "@angular/cli": "^18.2.4",
     "@angular/compiler-cli": "^18.2.0",
+    "@cucumber/cucumber": "^13.3.0",
     "@types/jasmine": "~5.1.0",
     "@types/leaflet": "^1.9.23",
+    "@types/node": "^22.20.8",
+    "cross-env": "^10.1.0",
     "jasmine-core": "~5.2.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
     "typescript": "~5.5.2"
   }
 }

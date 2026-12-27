@@ -40,3 +40,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Pruebas Cucumber: la cuenta de pruebas (contraseña y secreto del doble factor) no se sube
+/features/data/cuenta-prueba.json

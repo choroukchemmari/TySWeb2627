@@ -1,0 +1,5 @@
+{
+  "correo": "cucumber@test.com",
+  "password": "ContraseñaDeEjemplo1!",
+  "secreto": "LO-RELLENA-npm-run-cucumber:preparar"
+}
