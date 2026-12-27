@@ -39,9 +39,10 @@ export class LoginComponent {
     const request: LoginRequest = { correo: email, password: pwd };
 
     this.usuarioService.login(request).subscribe({
-      next: () => {
+      next: respuesta => {
         this.cargando = false;
-        this.router.navigate(['/menu']);
+        // Doble factor: la primera vez se activa (QR); después solo se pide el código
+        this.router.navigate([respuesta.fa2Activado ? '/verificar-codigo' : '/activar-dos-factores']);
       },
       error: (error: HttpErrorResponse) => {
         this.cargando = false;

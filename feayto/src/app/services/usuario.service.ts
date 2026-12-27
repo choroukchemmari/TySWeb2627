@@ -5,6 +5,7 @@ import { BehaviorSubject, Observable, map, switchMap, tap } from 'rxjs';
 import { RegistroRequest } from '../model/RegistroRequest';
 import { LoginRequest } from '../model/LoginRequest';
 import { LoginResponse } from '../model/LoginResponse';
+import { Login2faResponse } from '../model/Login2faResponse';
 import { environment } from '../../environments/environment';
 
 export interface Sesion {
@@ -31,6 +32,10 @@ export class UsuarioService {
   // true mientras se valida el token con beusu (por ejemplo, tras pulsar F5)
   public isCheckingSession = false;
 
+  // Token temporal del doble factor: solo en memoria (nunca en cookies ni en storage).
+  // Si se recarga la página se pierde y hay que volver a iniciar sesión.
+  private token2fa: string | null = null;
+
   constructor() {
     if (this.getSessionToken()) {
       this.isCheckingSession = true;
@@ -50,14 +55,39 @@ export class UsuarioService {
     return this.http.post(`${this.urlUsuarios}/nuevaPassword`, { token, password, confirmacionPassword });
   }
 
-  login(request: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.urlUsuarios}/login`, request).pipe(
+  // Paso 1 del login: correo y contraseña. Todavía NO da la sesión, sino un token temporal de 2FA
+  login(request: LoginRequest): Observable<Login2faResponse> {
+    return this.http.post<Login2faResponse>(`${this.urlUsuarios}/login`, request).pipe(
+      tap(respuesta => this.token2fa = respuesta.token2fa)
+    );
+  }
+
+  // true si hay un login a medias (correo y contraseña correctos, falta el código)
+  hayLogin2faPendiente(): boolean {
+    return this.token2fa !== null;
+  }
+
+  // Paso 2a (solo la primera vez): URL otpauth:// para pintar el QR de Google Authenticator
+  activar2FA() {
+    return this.http.post<{ url: string }>(`${this.urlUsuarios}/activar2FA`, { token2fa: this.token2fa });
+  }
+
+  // Paso 2b: código de 6 dígitos de Google Authenticator. Si es correcto, beusu da la sesión
+  verificarCodigo(codigo: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.urlUsuarios}/verificarCodigo`,
+      { token2fa: this.token2fa, codigo }).pipe(
       tap(respuesta => {
+        this.token2fa = null;
         this.setCookie('sessionToken', respuesta.token);
         this.setCookie('nombre', respuesta.nombre);
       }),
       switchMap(respuesta => this.autoLogin().pipe(map(() => respuesta)))
     );
+  }
+
+  // El token temporal ya no vale (caducado o intentos agotados): hay que volver a iniciar sesión
+  olvidarLogin2fa() {
+    this.token2fa = null;
   }
 
   autoLogin(): Observable<Sesion> {

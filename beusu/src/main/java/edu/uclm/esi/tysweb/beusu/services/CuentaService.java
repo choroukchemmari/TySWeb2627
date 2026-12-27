@@ -8,11 +8,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import edu.uclm.esi.tysweb.beusu.dao.CuentaDao;
 import edu.uclm.esi.tysweb.beusu.dao.IntentoLoginFallidoDao;
 import edu.uclm.esi.tysweb.beusu.dto.ConfirmarPagoRegistroRequest;
+import edu.uclm.esi.tysweb.beusu.dto.Login2faResponse;
 import edu.uclm.esi.tysweb.beusu.dto.FirmaDto;
 import edu.uclm.esi.tysweb.beusu.dto.LoginRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginResponse;
@@ -45,6 +47,9 @@ public class CuentaService {
     @Autowired
     private PaymentsService paymentsService;
 
+    @Autowired
+    private GoogleAuthClient googleAuthClient;
+
     @Value("${beusu.token.minutos-caducidad}")
     private long minutosCaducidad;
 
@@ -53,6 +58,12 @@ public class CuentaService {
 
     @Value("${beusu.recuperacion.minutos-caducidad}")
     private long minutosCaducidadRecuperacion;
+
+    @Value("${beusu.2fa.minutos-caducidad}")
+    private long minutosCaducidad2fa;
+
+    @Value("${beusu.2fa.max-intentos}")
+    private int maxIntentos2fa;
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -195,7 +206,12 @@ public class CuentaService {
         this.emailService.enviarCuentaConfirmada(cuenta.getCorreo());
     }
 
-    public LoginResponse login(LoginRequest request) {
+    /**
+     * Primer paso del login: correo y contraseña. Si son correctos NO se crea la sesión:
+     * se devuelve un token temporal de 2FA (corta duración) y si la cuenta ya tiene el
+     * doble factor activo (entonces se pide el código) o no (entonces se activa primero).
+     */
+    public Login2faResponse login(LoginRequest request) {
 
         Cuenta cuenta = this.dao.findByCorreo(request.correo());
 
@@ -212,12 +228,104 @@ public class CuentaService {
         if (!cuenta.isActiva())
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La cuenta todavía no ha sido confirmada");
 
+        // Cada login correcto da un token temporal nuevo (el anterior deja de valer) y reinicia los intentos
+        cuenta.setToken2fa(UUID.randomUUID().toString());
+        cuenta.setFechaToken2fa(LocalDateTime.now());
+        cuenta.setIntentos2fa(0);
+        this.dao.save(cuenta);
+
+        return new Login2faResponse(cuenta.getToken2fa(), cuenta.isFa2Activated());
+    }
+
+    // ---------- Doble factor (2FA) con Google Authenticator ----------
+
+    /**
+     * Activar el 2FA (primera vez): con el token temporal del login, devuelve la URL
+     * otpauth:// que el front pinta como QR. Si el 2FA ya está activo: 409 y el secreto
+     * no cambia. Si ya había un secreto sin confirmar se reutiliza (el QR ya escaneado sigue valiendo).
+     */
+    @Transactional
+    public String activar2FA(String token2fa) {
+        Cuenta cuenta = this.cuentaPorToken2fa(token2fa);
+
+        if (cuenta.isFa2Activated())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El doble factor ya está activado en esta cuenta");
+
+        if (cuenta.getSecretKey() == null) {
+            cuenta.setSecretKey(this.googleAuthClient.createCredentials());
+            this.dao.save(cuenta);
+        }
+
+        return this.googleAuthClient.getOtpAuthURL(cuenta.getCorreo(), cuenta.getSecretKey());
+    }
+
+    /**
+     * Verificar el código de Google Authenticator con el token temporal del login. Solo un
+     * código válido crea la sesión. El primer código correcto activa el 2FA de la cuenta.
+     * Un código incorrecto gasta un intento (401); al agotarlos, el token temporal deja de valer.
+     * noRollbackFor: el intento fallido se guarda aunque se lance el 401.
+     */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public LoginResponse confirmarCodigo(String token2fa, String codigo) {
+        // 400: faltan datos
+        if (esVacio(codigo))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta el código");
+
+        Cuenta cuenta = this.cuentaPorToken2fa(token2fa);
+
+        // 409: todavía no se ha pedido el QR (no hay secreto con el que comprobar)
+        if (cuenta.getSecretKey() == null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Primero hay que activar el doble factor");
+
+        if (!this.googleAuthClient.authorize(cuenta.getSecretKey(), codigo.trim())) {
+            int intentos = cuenta.getIntentos2fa() + 1;
+            cuenta.setIntentos2fa(intentos);
+            if (intentos >= this.maxIntentos2fa) {
+                cuenta.setToken2fa(null);
+                cuenta.setFechaToken2fa(null);
+            }
+            this.dao.save(cuenta);
+            this.registrarIntentoFallido(cuenta.getCorreo(), "Código 2FA incorrecto");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Código incorrecto");
+        }
+
+        // Código correcto: el primero activa el 2FA; el token temporal es de un solo uso
+        cuenta.setFa2Activated(true);
+        cuenta.setToken2fa(null);
+        cuenta.setFechaToken2fa(null);
+        cuenta.setIntentos2fa(0);
+
         String tokenSesion = UUID.randomUUID().toString();
         cuenta.setTokenSesion(tokenSesion);
         cuenta.setHoraTokenSesion(LocalDateTime.now());
         this.dao.save(cuenta);
 
         return new LoginResponse(tokenSesion, cuenta.getNombre(), cuenta.getApellidos(), cuenta.getCorreo());
+    }
+
+    /**
+     * Cuenta del token temporal de 2FA, con su fila bloqueada hasta el final de la transacción.
+     * 400 si falta; 401 (mismo mensaje) si no existe o ha caducado.
+     */
+    private Cuenta cuentaPorToken2fa(String token2fa) {
+        if (esVacio(token2fa))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta el token de doble factor");
+
+        ResponseStatusException invalido = new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED, "El token de doble factor no es válido o ha caducado: vuelve a iniciar sesión");
+
+        Cuenta cuenta = this.dao.findByToken2faForUpdate(token2fa);
+        if (cuenta == null)
+            throw invalido;
+
+        LocalDateTime caducidad = cuenta.getFechaToken2fa().plusMinutes(this.minutosCaducidad2fa);
+        if (LocalDateTime.now().isAfter(caducidad)) {
+            cuenta.setToken2fa(null);
+            cuenta.setFechaToken2fa(null);
+            this.dao.save(cuenta);
+            throw invalido;
+        }
+        return cuenta;
     }
 
     public SesionDto validateSession(String tokenSesion) {
@@ -296,9 +404,12 @@ public class CuentaService {
         cuenta.setPassword(this.passwordEncoder.encode(request.password()));
 
         // El token es de un solo uso (RC-SEC-04) y se cierran las sesiones abiertas
+        // (y cualquier login a medias del doble factor)
         cuenta.setTokenRecuperacion(null);
         cuenta.setFechaTokenRecuperacion(null);
         cuenta.setTokenSesion(null);
+        cuenta.setToken2fa(null);
+        cuenta.setFechaToken2fa(null);
         this.dao.save(cuenta);
 
         this.emailService.enviarPasswordCambiada(cuenta.getCorreo());

@@ -12,8 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.view.RedirectView;
 
+import edu.uclm.esi.tysweb.beusu.dto.Activar2faRequest;
+import edu.uclm.esi.tysweb.beusu.dto.Activar2faResponse;
 import edu.uclm.esi.tysweb.beusu.dto.ConfirmarPagoRegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.FirmaDto;
+import edu.uclm.esi.tysweb.beusu.dto.Login2faResponse;
 import edu.uclm.esi.tysweb.beusu.dto.LoginRequest;
 import edu.uclm.esi.tysweb.beusu.dto.LoginResponse;
 import edu.uclm.esi.tysweb.beusu.dto.NuevaPasswordRequest;
@@ -22,6 +25,7 @@ import edu.uclm.esi.tysweb.beusu.dto.RegistroCiudadanoResponse;
 import edu.uclm.esi.tysweb.beusu.dto.RegistroRequest;
 import edu.uclm.esi.tysweb.beusu.dto.SesionDto;
 import edu.uclm.esi.tysweb.beusu.dto.SolicitarPasswordRequest;
+import edu.uclm.esi.tysweb.beusu.dto.VerificarCodigoRequest;
 import edu.uclm.esi.tysweb.beusu.services.CuentaService;
 
 @RestController
@@ -58,9 +62,22 @@ public class CuentaController {
         return new RedirectView(this.feaytoUrl + "/login");
     }
 
+    // Paso 1 del login: correo y contraseña -> token temporal de 2FA (todavía no hay sesión)
     @PostMapping("/login")
-    public LoginResponse login(@RequestBody LoginRequest request) {
+    public Login2faResponse login(@RequestBody LoginRequest request) {
         return this.service.login(request);
+    }
+
+    // Paso 2a (solo la primera vez): con el token temporal, URL otpauth:// para pintar el QR
+    @PostMapping("/activar2FA")
+    public Activar2faResponse activar2FA(@RequestBody Activar2faRequest request) {
+        return new Activar2faResponse(this.service.activar2FA(request.token2fa()));
+    }
+
+    // Paso 2b: con el token temporal y el código de Google Authenticator -> token de sesión
+    @PostMapping("/verificarCodigo")
+    public LoginResponse verificarCodigo(@RequestBody VerificarCodigoRequest request) {
+        return this.service.confirmarCodigo(request.token2fa(), request.codigo());
     }
 
     @GetMapping("/validateSession")

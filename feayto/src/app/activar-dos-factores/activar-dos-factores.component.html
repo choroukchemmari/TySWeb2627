@@ -1,0 +1,23 @@
+<div class="login-container">
+  <h2>Activa el doble factor</h2>
+
+  @if (cargando) {
+    <p>Preparando el código QR...</p>
+  }
+
+  @if (url) {
+    <p>1. Instala <strong>Google Authenticator</strong> en tu móvil.</p>
+    <p>2. En la aplicación pulsa <strong>+</strong> y elige <strong>Escanear un código QR</strong>.</p>
+    <p>3. Escanea este código:</p>
+
+    <qrcode [qrdata]="url" [width]="220" [errorCorrectionLevel]="'M'"></qrcode>
+
+    <p>4. Cuando la aplicación muestre un código de 6 dígitos, pulsa el botón.</p>
+    <button type="button" (click)="continuar()">Ya lo he escaneado</button>
+  }
+
+  @if (mensajeError) {
+    <p class="error">{{ mensajeError }}</p>
+    <p><a routerLink="/login">Volver a iniciar sesión</a></p>
+  }
+</div>

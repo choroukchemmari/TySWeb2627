@@ -52,6 +52,23 @@ public class Cuenta {
     private String tokenRecuperacion;
     private LocalDateTime fechaTokenRecuperacion;
 
+    // ---------- Doble factor (2FA) con Google Authenticator ----------
+
+    // Secreto TOTP compartido con la aplicación Google Authenticator (nunca se escribe en logs)
+    @Column(length = 64)
+    private String secretKey;
+
+    // Se pone a true con el PRIMER código correcto (las cuentas antiguas, sin valor, no lo tienen activo)
+    private Boolean fa2Activated = false;
+
+    // Token temporal que da el login (tras correo y contraseña correctos) para activar o verificar el 2FA
+    @Column(length = 36, unique = true)
+    private String token2fa;
+    private LocalDateTime fechaToken2fa;
+
+    // Códigos incorrectos con el token temporal actual
+    private Integer intentos2fa = 0;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -110,4 +127,19 @@ public class Cuenta {
 
     public LocalDateTime getFechaTokenRecuperacion() { return fechaTokenRecuperacion; }
     public void setFechaTokenRecuperacion(LocalDateTime fechaTokenRecuperacion) { this.fechaTokenRecuperacion = fechaTokenRecuperacion; }
+
+    public String getSecretKey() { return secretKey; }
+    public void setSecretKey(String secretKey) { this.secretKey = secretKey; }
+
+    public boolean isFa2Activated() { return Boolean.TRUE.equals(fa2Activated); }
+    public void setFa2Activated(Boolean fa2Activated) { this.fa2Activated = fa2Activated; }
+
+    public String getToken2fa() { return token2fa; }
+    public void setToken2fa(String token2fa) { this.token2fa = token2fa; }
+
+    public LocalDateTime getFechaToken2fa() { return fechaToken2fa; }
+    public void setFechaToken2fa(LocalDateTime fechaToken2fa) { this.fechaToken2fa = fechaToken2fa; }
+
+    public int getIntentos2fa() { return intentos2fa == null ? 0 : intentos2fa; }
+    public void setIntentos2fa(Integer intentos2fa) { this.intentos2fa = intentos2fa; }
 }
